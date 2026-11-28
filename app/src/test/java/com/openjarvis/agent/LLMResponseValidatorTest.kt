@@ -54,6 +54,16 @@ class LLMResponseValidatorTest {
     }
 
     @Test
+    fun rejectsAIAppPromptUntilConfirmationExists() {
+        val result = LLMResponseValidator.validate(
+            """[{"action":"ai_prompt","package":"com.example.ai","prompt":"write a message"}]"""
+        )
+
+        assertFalse(result.isValid)
+        assertTrue(result.actions.isEmpty())
+    }
+
+    @Test
     fun rejectsActionWithMissingRequiredArgument() {
         val result = LLMResponseValidator.validate(
             """[{"action":"open_app"}]"""
