@@ -10,6 +10,7 @@ import com.openjarvis.graphify.nodes.ContactNode
 import com.openjarvis.graphify.nodes.EdgeEntity
 import com.openjarvis.graphify.nodes.ProviderNode
 import com.openjarvis.graphify.nodes.TaskNode
+import com.openjarvis.intelligence.AppIntelligenceEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -138,6 +139,33 @@ class GraphifyProfileIsolationTest {
             helper.close()
             context.deleteDatabase(name)
         }
+    }
+
+    @Test
+    fun appCapabilityLookupMatchesWholeTokensOnly() = runBlocking {
+        db.appIntelligenceDao().insertAll(
+            listOf(
+                AppIntelligenceEntity(
+                    packageName = "com.test.reasoning",
+                    appName = "Reasoning app",
+                    category = "PRODUCTIVITY",
+                    capabilities = "AI_REASONING"
+                ),
+                AppIntelligenceEntity(
+                    packageName = "com.test.search",
+                    appName = "Search app",
+                    category = "UTILITIES",
+                    capabilities = "SEARCH"
+                )
+            )
+        )
+
+        assertEquals(
+            listOf("com.test.reasoning"),
+            db.appIntelligenceDao().getByCapability("AI_REASONING").map { it.packageName }
+        )
+        // A substring is not a capability token and must not match AI_REASONING.
+        assertTrue(db.appIntelligenceDao().getByCapability("AI").isEmpty())
     }
 
     @Test
