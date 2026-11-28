@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-11-28  
 Working branch: jarvis/foundation-fixes-2026-11-09  
-Latest implementation commit reviewed: 7c73edfb533c2d027de03af2f83cd4c20c919680 (static review; latest build not yet verified)
+Latest implementation commit reviewed: cb315d7cd30f74d60a0c301f770d79044c3f720f (static review; latest build not yet verified)
 
 This is a working development branch. The main branch has not been changed. No APK has been generated for the user, installed on the HONOR phone, or published.
 
@@ -36,6 +36,7 @@ This is a working development branch. The main branch has not been changed. No A
 - Added Graphify schema v4 profile IDs to app usage, task history, contacts, learned patterns, provider usage and graph edges. Existing rows migrate to `legacy-local`.
 - Updated Graphify DAO reads, flows, updates and deletes to include profile ownership, and added profile-isolation instrumentation tests for tasks, contacts, edges and profile-owned provider updates.
 - GraphifyRepository now checks that both edge endpoints exist in the same profile before inserting a relationship.
+- Added a single-device `ProfileSession.LOCAL_PROFILE_ID` and explicitly passed it into the known GraphifyRepository construction sites in AgentCore, PromptEngine, AnalysisEngine, MainActivity and OverlayService.
 - Added migration index cleanup for the old unscoped TaskNode and EdgeEntity indexes.
 - Added local image OCR and basic labels in the dashboard; selected photos are not uploaded by those features.
 - Added a local vector-sketch studio with simple templates and gallery saving. This is explicitly not free-form AI image generation.
@@ -74,7 +75,7 @@ When all 12 items are verified, tell the user explicitly that the first structur
 
 ## Important incomplete areas
 
-- Graphify now stores profile IDs on its personal/learned entities and scopes DAO operations, but `GraphifyRepository` still has a compatibility default of `legacy-local`; the real ProfileSession is not injected through all creation sites. Multi-profile isolation is therefore not enabled end-to-end yet. `AppIntelligenceEntity` remains device-global and needs a final data-classification decision. Automation rows and WorkManager job names/input are profile-scoped, but profile-session wiring remains incomplete. Provider credentials and voice preferences are encrypted but stored in app-global preference namespaces. Google sign-in and account switching are not implemented.
+- Graphify now stores profile IDs on its personal/learned entities and scopes DAO operations, but `GraphifyRepository` still has a compatibility default of `legacy-local`; the current ProfileSession is only a fixed local profile ID; it does not support dynamic profile switching. Multi-profile isolation is therefore not enabled end-to-end yet. `AppIntelligenceEntity` remains device-global and needs a final data-classification decision. Automation rows and WorkManager job names/input are profile-scoped, but profile-session wiring remains incomplete. Provider credentials and voice preferences are encrypted but stored in app-global preference namespaces. Google sign-in and account switching are not implemented.
 - The Graphify and automation databases are not encrypted at the application layer. Provider credentials and voice preferences use EncryptedSharedPreferences, but are not separated by profile.
 - The notification listener is not registered in the manifest. No historical WhatsApp messages are accessible.
 - Voice is Android SpeechRecognizer push-to-talk. The user reviews the transcript and taps Send. No automatic voice-to-AgentCore execution or always-on wake phrase exists.

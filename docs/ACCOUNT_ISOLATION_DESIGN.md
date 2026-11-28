@@ -52,7 +52,7 @@ Graphify schema v4 now includes an additive 3→4 migration that assigns existin
 ## 5. Session and account switching
 
 - A single ProfileSession source provides the active profile ID.
-- Repositories receive an explicit profile-scoped session or profile ID; no DAO silently guesses the active user.
+- Repositories receive an explicit profile-scoped session or profile ID; no DAO silently guesses the active user. The current implementation injects a fixed `legacy-local` ID at the known app entry points; it is not yet a dynamic session provider.
 - On switch/sign-out, cancel in-flight tasks, stop profile-bound observers, clear in-memory Graphify context, invalidate cached contact/provider state and close profile-specific resources.
 - Recreate flows only after the new profile is active.
 - Do not log raw tokens, account subjects, phone numbers, or private memory.
@@ -138,3 +138,6 @@ Remaining blockers: compile/CI validation of this commit, a real v3 migration fi
 
 
 Repository edge insertion now validates both endpoints against profile-scoped DAO lookups before writing an edge. This prevents the repository's supported task/app/contact/pattern/provider edge types from linking records across profiles. The check still needs an instrumentation test and transactional review; it is not a foreign-key constraint.
+
+
+Known GraphifyRepository construction sites in AgentCore, PromptEngine, AnalysisEngine, MainActivity and OverlayService now pass `ProfileSession.LOCAL_PROFILE_ID` explicitly. The current ProfileSession is a single local constant only; it does not implement sign-in, profile switching, or lifecycle cancellation.
