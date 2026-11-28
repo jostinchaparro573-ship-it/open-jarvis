@@ -71,16 +71,16 @@ class GraphifyRepository(
     }
 
     suspend fun getTaskStats(): TaskStats = withContext(Dispatchers.IO) {
-        val all = taskNodeDao.getRecentTasks(profileId, 1000)
-        val total = all.size
-        val today = all.filter {
-            it.timestamp > System.currentTimeMillis() - 24 * 60 * 60 * 1000
-        }.size
-        val failed = all.count {
-            it.result.contains("Error") || it.result.contains("Failed")
+        val stats = taskNodeDao.getTaskStats(
+            profileId,
+            System.currentTimeMillis() - 24 * 60 * 60 * 1000
+        )
+        val failRate = if (stats.totalTasks > 0) {
+            stats.failedTasks.toFloat() / stats.totalTasks
+        } else {
+            0f
         }
-        val failRate = if (total > 0) failed.toFloat() / total else 0f
-        TaskStats(total, today, failRate)
+        TaskStats(stats.totalTasks, stats.tasksToday, failRate)
     }
 
     fun getTopAppsFlow(limit: Int = 5): Flow<List<AppNode>> =
