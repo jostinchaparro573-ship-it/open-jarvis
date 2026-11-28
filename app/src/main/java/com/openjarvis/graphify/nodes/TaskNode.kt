@@ -2,6 +2,7 @@ package com.openjarvis.graphify.nodes
 
 import androidx.room.Entity
 import androidx.room.Index
+import com.openjarvis.profile.ProfileSession
 import androidx.room.PrimaryKey
 
 @Entity(
@@ -15,7 +16,7 @@ import androidx.room.PrimaryKey
 data class TaskNode(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    val profileId: String = "legacy-local",
+    val profileId: String = ProfileSession.LOCAL_PROFILE_ID,
     val command: String,
     val result: String,
     val timestamp: Long = System.currentTimeMillis(),
