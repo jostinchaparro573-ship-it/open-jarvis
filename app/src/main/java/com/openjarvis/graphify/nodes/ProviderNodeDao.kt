@@ -5,14 +5,14 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ProviderNodeDao {
-    @Query("SELECT * FROM provider_nodes ORDER BY useCount DESC LIMIT :limit")
-    fun observeTopProviders(limit: Int): Flow<List<ProviderNode>>
+    @Query("SELECT * FROM provider_nodes WHERE profileId = :profileId ORDER BY useCount DESC LIMIT :limit")
+    fun observeTopProviders(profileId: String, limit: Int): Flow<List<ProviderNode>>
     
     @Query("SELECT * FROM provider_nodes ORDER BY useCount DESC LIMIT :limit")
-    suspend fun getTopProviders(limit: Int): List<ProviderNode>
+    suspend fun getTopProviders(profileId: String, limit: Int): List<ProviderNode>
     
-    @Query("SELECT * FROM provider_nodes WHERE providerName = :name LIMIT 1")
-    suspend fun getByName(name: String): ProviderNode?
+    @Query("SELECT * FROM provider_nodes WHERE providerName = :name AND profileId = :profileId LIMIT 1")
+    suspend fun getByName(name: String, profileId: String): ProviderNode?
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(providerNode: ProviderNode): Long
@@ -20,9 +20,9 @@ interface ProviderNodeDao {
     @Update
     suspend fun update(providerNode: ProviderNode)
     
-    @Query("UPDATE provider_nodes SET lastUsed = :timestamp, useCount = useCount + 1 WHERE id = :id")
-    suspend fun incrementUse(id: Long, timestamp: Long = System.currentTimeMillis())
+    @Query("UPDATE provider_nodes SET lastUsed = :timestamp, useCount = useCount + 1 WHERE id = :id AND profileId = :profileId")
+    suspend fun incrementUse(id: Long, profileId: String, timestamp: Long = System.currentTimeMillis())
     
     @Query("UPDATE provider_nodes SET successCount = successCount + 1, totalLatencyMs = totalLatencyMs + :latency WHERE id = :id")
-    suspend fun recordSuccess(id: Long, latency: Long)
+    suspend fun recordSuccess(id: Long, profileId: String, latency: Long)
 }

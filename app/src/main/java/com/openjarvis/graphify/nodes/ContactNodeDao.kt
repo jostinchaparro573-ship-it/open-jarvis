@@ -5,20 +5,20 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ContactNodeDao {
-    @Query("SELECT * FROM contact_nodes ORDER BY lastContacted DESC LIMIT :limit")
-    fun observeRecentContacts(limit: Int): Flow<List<ContactNode>>
+    @Query("SELECT * FROM contact_nodes WHERE profileId = :profileId ORDER BY lastContacted DESC LIMIT :limit")
+    fun observeRecentContacts(profileId: String, limit: Int): Flow<List<ContactNode>>
     
     @Query("SELECT * FROM contact_nodes ORDER BY lastContacted DESC LIMIT :limit")
-    suspend fun getRecentContacts(limit: Int): List<ContactNode>
+    suspend fun getRecentContacts(profileId: String, limit: Int): List<ContactNode>
     
-    @Query("SELECT * FROM contact_nodes WHERE name LIKE :name OR phoneNumber LIKE :phone ORDER BY contactCount DESC LIMIT 1")
-    suspend fun findByNameOrPhone(name: String, phone: String?): ContactNode?
+    @Query("SELECT * FROM contact_nodes WHERE profileId = :profileId AND (name LIKE :name OR phoneNumber LIKE :phone) ORDER BY contactCount DESC LIMIT 1")
+    suspend fun findByNameOrPhone(name: String, phone: String?, profileId: String): ContactNode?
     
-    @Query("SELECT * FROM contact_nodes ORDER BY lastContacted DESC LIMIT 1000")
-    suspend fun getAllContacts(): List<ContactNode>
+    @Query("SELECT * FROM contact_nodes WHERE profileId = :profileId ORDER BY lastContacted DESC LIMIT 1000")
+    suspend fun getAllContacts(profileId: String): List<ContactNode>
 
-    @Query("SELECT * FROM contact_nodes WHERE id = :id")
-    suspend fun getById(id: Long): ContactNode?
+    @Query("SELECT * FROM contact_nodes WHERE id = :id AND profileId = :profileId")
+    suspend fun getById(id: Long, profileId: String): ContactNode?
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(contactNode: ContactNode): Long
@@ -27,5 +27,5 @@ interface ContactNodeDao {
     suspend fun update(contactNode: ContactNode)
     
     @Query("UPDATE contact_nodes SET lastContacted = :timestamp, contactCount = contactCount + 1 WHERE id = :id")
-    suspend fun incrementContact(id: Long, timestamp: Long = System.currentTimeMillis())
+    suspend fun incrementContact(id: Long, profileId: String, timestamp: Long = System.currentTimeMillis())
 }

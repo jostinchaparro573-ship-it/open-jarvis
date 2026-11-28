@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
-class GraphifyRepository(context: Context) {
+class GraphifyRepository(context: Context, private val profileId: String = "legacy-local") {
+    init { require(profileId.isNotBlank()) { "profileId must not be blank" } }
 
     private val db = GraphifyDB.getInstance(context)
     private val appNodeDao: AppNodeDao = db.appNodeDao()
@@ -21,11 +22,11 @@ class GraphifyRepository(context: Context) {
     private val edgeDao: EdgeDao = db.edgeDao()
 
     suspend fun logAppOpened(packageName: String, label: String) = withContext(Dispatchers.IO) {
-        val existing = appNodeDao.getByPackage(packageName)
+        val existing = appNodeDao.getByPackage(packageName, profileId)
         if (existing != null) {
-            appNodeDao.incrementUse(existing.id)
+            appNodeDao.incrementUse(existing.id, profileId)
         } else {
-            appNodeDao.insert(AppNode(packageName = packageName, label = label))
+            appNodeDao.insert(AppNode(packageName = packageName, label = label, profileId = profileId))
         }
     }
 
@@ -37,6 +38,7 @@ class GraphifyRepository(context: Context) {
     ) = withContext(Dispatchers.IO) {
         taskNodeDao.insert(
             TaskNode(
+                profileId = profileId,
                 command = command,
                 result = result,
                 providerUsed = provider,
@@ -46,26 +48,26 @@ class GraphifyRepository(context: Context) {
     }
 
     suspend fun getRecentApps(limit: Int = 10): List<AppNode> = withContext(Dispatchers.IO) {
-        appNodeDao.getRecentApps(limit)
+        appNodeDao.getRecentApps(profileId, limit)
     }
 
     suspend fun getMostUsedApps(limit: Int = 10): List<AppNode> = withContext(Dispatchers.IO) {
-        appNodeDao.getMostUsedApps(limit)
+        appNodeDao.getMostUsedApps(profileId, limit)
     }
 
     suspend fun getRecentTasks(limit: Int = 10): List<TaskNode> = withContext(Dispatchers.IO) {
-        taskNodeDao.getRecentTasks(limit)
+        taskNodeDao.getRecentTasks(profileId, limit)
     }
 
     fun getRecentTasksFlow(limit: Int = 10): Flow<List<TaskNode>> =
-        taskNodeDao.observeRecentTasks(limit)
+        taskNodeDao.observeRecentTasks(profileId, limit)
 
     suspend fun searchTasks(query: String): List<TaskNode> = withContext(Dispatchers.IO) {
-        taskNodeDao.getTasksByCommand(query, 10)
+        taskNodeDao.getTasksByCommand(query, profileId, 10)
     }
 
     suspend fun getTaskStats(): TaskStats = withContext(Dispatchers.IO) {
-        val all = taskNodeDao.getRecentTasks(1000)
+        val all = taskNodeDao.getRecentTasks(profileId, 1000)
         val total = all.size
         val today = all.filter {
             it.timestamp > System.currentTimeMillis() - 24 * 60 * 60 * 1000
@@ -78,24 +80,24 @@ class GraphifyRepository(context: Context) {
     }
 
     fun getTopAppsFlow(limit: Int = 5): Flow<List<AppNode>> =
-        appNodeDao.observeMostUsedApps(limit)
+        appNodeDao.observeMostUsedApps(profileId, limit)
 
     fun getTopContactFlow(): Flow<List<ContactNode>> =
-        contactNodeDao.observeRecentContacts(1)
+        contactNodeDao.observeRecentContacts(profileId, 1)
 
     fun getTopProviderFlow(): Flow<List<ProviderNode>> =
-        providerNodeDao.observeTopProviders(1)
+        providerNodeDao.observeTopProviders(profileId, 1)
 
     fun getActivePatternCountFlow(): Flow<Int> {
         val cutoff = System.currentTimeMillis() - 7 * 24 * 60 * 60 * 1000
-        return patternNodeDao.observeActivePatterns(cutoff, 0.3f).map { it.size }
+        return patternNodeDao.observeActivePatterns(profileId, cutoff, 0.3f).map { it.size }
     }
 
     suspend fun buildMemoryContext(command: String): String = withContext(Dispatchers.IO) {
             val tasks = if (command.isBlank()) {
-                taskNodeDao.getRecentTasks(10)
+                taskNodeDao.getRecentTasks(profileId, 10)
             } else {
-                taskNodeDao.getTasksByCommand(command.trim(), 10)
+                taskNodeDao.getTasksByCommand(command.trim(), profileId, 10)
             }
             val patterns = patternNodeDao.getActivePatterns(
                 System.currentTimeMillis() - 7 * 24 * 60 * 60 * 1000,
@@ -115,7 +117,7 @@ class GraphifyRepository(context: Context) {
                 }
             }
 
-            val contacts = contactNodeDao.getRecentContacts(3)
+            val contacts = contactNodeDao.getRecentContacts(profileId, 3)
             if (contacts.isNotEmpty()) {
                 sb.appendLine("\n## Frequent Contacts")
                 for (contact in contacts) {
@@ -129,6 +131,7 @@ class GraphifyRepository(context: Context) {
         val suggestions = mutableListOf<String>()
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val patterns = patternNodeDao.getActivePatterns(
+            profileId,
             System.currentTimeMillis() - 7 * 24 * 60 * 60 * 1000,
             0.4f
         )
@@ -162,65 +165,65 @@ class GraphifyRepository(context: Context) {
     }.flowOn(Dispatchers.IO)
 
     suspend fun insertContact(contact: ContactNode): Long = withContext(Dispatchers.IO) {
-        contactNodeDao.insert(contact)
+        contactNodeDao.insert(contact.copy(profileId = profileId))
     }
 
     suspend fun findContactByName(name: String): ContactNode? = withContext(Dispatchers.IO) {
         val query = name.trim()
         if (query.isBlank()) return@withContext null
 
-        contactNodeDao.findByNameOrPhone(query.lowercase(), "%$query%")
-            ?: ContactNameMatcher.findBestMatch(query, contactNodeDao.getAllContacts())
+        contactNodeDao.findByNameOrPhone(query.lowercase(), "%$query%", profileId)
+            ?: ContactNameMatcher.findBestMatch(query, contactNodeDao.getAllContacts(profileId))
     }
 
     suspend fun incrementContact(id: Long) = withContext(Dispatchers.IO) {
-        contactNodeDao.incrementContact(id)
+        contactNodeDao.incrementContact(id, profileId)
     }
 
     suspend fun insertPattern(pattern: PatternNode): Long = withContext(Dispatchers.IO) {
-        patternNodeDao.insert(pattern)
+        patternNodeDao.insert(pattern.copy(profileId = profileId))
     }
 
     suspend fun getPatternByHash(hash: String): PatternNode? = withContext(Dispatchers.IO) {
-        patternNodeDao.getByHash(hash)
+        patternNodeDao.getByHash(hash, profileId)
     }
 
     suspend fun getActivePatterns(since: Long, minConfidence: Float = 0.3f): List<PatternNode> =
         withContext(Dispatchers.IO) {
-            patternNodeDao.getActivePatterns(since, minConfidence)
+            patternNodeDao.getActivePatterns(profileId, since, minConfidence)
         }
 
     suspend fun getAllPatterns(): List<PatternNode> = withContext(Dispatchers.IO) {
-        patternNodeDao.getTopPatterns(100)
+        patternNodeDao.getTopPatterns(profileId, 100)
     }
 
     suspend fun updatePatternConfidence(id: Long, confidence: Float, timestamp: Long = System.currentTimeMillis()) =
         withContext(Dispatchers.IO) {
-            patternNodeDao.updateConfidence(id, confidence, timestamp)
+            patternNodeDao.updateConfidence(id, profileId, confidence, timestamp)
         }
 
     suspend fun updatePatternTimeMask(id: Long, timeMask: Int) = withContext(Dispatchers.IO) {
-        patternNodeDao.updateTimeMask(id, timeMask)
+        patternNodeDao.updateTimeMask(id, profileId, timeMask)
     }
 
     suspend fun insertProvider(provider: ProviderNode): Long = withContext(Dispatchers.IO) {
-        providerNodeDao.insert(provider)
+        providerNodeDao.insert(provider.copy(profileId = profileId))
     }
 
     suspend fun getProviderByName(name: String): ProviderNode? = withContext(Dispatchers.IO) {
-        providerNodeDao.getByName(name)
+        providerNodeDao.getByName(name, profileId)
     }
 
     suspend fun incrementProviderUse(id: Long) = withContext(Dispatchers.IO) {
-        providerNodeDao.incrementUse(id)
+        providerNodeDao.incrementUse(id, profileId)
     }
 
     suspend fun recordProviderSuccess(id: Long, latency: Long) = withContext(Dispatchers.IO) {
-        providerNodeDao.recordSuccess(id, latency)
+        providerNodeDao.recordSuccess(id, profileId, latency)
     }
 
     suspend fun insertEdge(edge: EdgeEntity): Long = withContext(Dispatchers.IO) {
-        edgeDao.insert(edge)
+        edgeDao.insert(edge.copy(profileId = profileId))
     }
 
     data class TaskStats(
@@ -230,7 +233,7 @@ class GraphifyRepository(context: Context) {
     )
     
     suspend fun getProviderStats(): List<ProviderStats> = withContext(Dispatchers.IO) {
-        val providers = providerNodeDao.getTopProviders(10)
+        val providers = providerNodeDao.getTopProviders(profileId, 10)
         providers.map { p ->
             ProviderStats(
                 name = p.providerName,

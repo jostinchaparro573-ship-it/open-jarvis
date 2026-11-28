@@ -5,17 +5,17 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PatternNodeDao {
-    @Query("SELECT * FROM pattern_nodes ORDER BY confidence DESC LIMIT :limit")
-    suspend fun getTopPatterns(limit: Int): List<PatternNode>
+    @Query("SELECT * FROM pattern_nodes WHERE profileId = :profileId ORDER BY confidence DESC LIMIT :limit")
+    suspend fun getTopPatterns(profileId: String, limit: Int): List<PatternNode>
     
-    @Query("SELECT * FROM pattern_nodes WHERE sequenceHash = :hash LIMIT 1")
-    suspend fun getByHash(hash: String): PatternNode?
+    @Query("SELECT * FROM pattern_nodes WHERE sequenceHash = :hash AND profileId = :profileId LIMIT 1")
+    suspend fun getByHash(hash: String, profileId: String): PatternNode?
+    
+    @Query("SELECT * FROM pattern_nodes WHERE profileId = :profileId AND lastSeen > :since AND confidence > :minConfidence ORDER BY confidence DESC")
+    fun observeActivePatterns(profileId: String, since: Long, minConfidence: Float = 0.3f): Flow<List<PatternNode>>
     
     @Query("SELECT * FROM pattern_nodes WHERE lastSeen > :since AND confidence > :minConfidence ORDER BY confidence DESC")
-    fun observeActivePatterns(since: Long, minConfidence: Float = 0.3f): Flow<List<PatternNode>>
-    
-    @Query("SELECT * FROM pattern_nodes WHERE lastSeen > :since AND confidence > :minConfidence ORDER BY confidence DESC")
-    suspend fun getActivePatterns(since: Long, minConfidence: Float = 0.3f): List<PatternNode>
+    suspend fun getActivePatterns(profileId: String, since: Long, minConfidence: Float = 0.3f): List<PatternNode>
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(patternNode: PatternNode): Long
@@ -23,18 +23,18 @@ interface PatternNodeDao {
     @Update
     suspend fun update(patternNode: PatternNode)
     
-    @Query("UPDATE pattern_nodes SET confidence = :confidence, lastSeen = :timestamp WHERE id = :id")
-    suspend fun updateConfidence(id: Long, confidence: Float, timestamp: Long = System.currentTimeMillis())
+    @Query("UPDATE pattern_nodes SET confidence = :confidence, lastSeen = :timestamp WHERE id = :id AND profileId = :profileId")
+    suspend fun updateConfidence(id: Long, profileId: String, confidence: Float, timestamp: Long = System.currentTimeMillis())
 
     @Query("UPDATE pattern_nodes SET timeOfDayMask = :timeMask WHERE id = :id")
-    suspend fun updateTimeMask(id: Long, timeMask: Int)
+    suspend fun updateTimeMask(id: Long, profileId: String, timeMask: Int)
     
     @Query("UPDATE pattern_nodes SET occurrenceCount = occurrenceCount + 1, lastSeen = :timestamp WHERE id = :id")
-    suspend fun incrementOccurrence(id: Long, timestamp: Long = System.currentTimeMillis())
+    suspend fun incrementOccurrence(id: Long, profileId: String, timestamp: Long = System.currentTimeMillis())
     
-    @Query("UPDATE pattern_nodes SET confidence = confidence * :decayFactor WHERE confidence > 0.1")
-    suspend fun decayAll(decayFactor: Float)
+    @Query("UPDATE pattern_nodes SET confidence = confidence * :decayFactor WHERE profileId = :profileId AND confidence > 0.1")
+    suspend fun decayAll(decayFactor: Float, profileId: String)
     
     @Query("SELECT * FROM pattern_nodes WHERE id = :id")
-    suspend fun getById(id: Long): PatternNode?
+    suspend fun getById(id: Long, profileId: String): PatternNode?
 }

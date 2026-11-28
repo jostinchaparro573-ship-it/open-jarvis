@@ -7,14 +7,15 @@ import androidx.room.PrimaryKey
 @Entity(
     tableName = "edge_entities",
     indices = [
-        Index(value = ["fromId", "fromType"]),
-        Index(value = ["toId", "toType"]),
-        Index(value = ["edgeType"])
+        Index(value = ["profileId", "fromId", "fromType"]),
+        Index(value = ["profileId", "toId", "toType"]),
+        Index(value = ["profileId", "edgeType"])
     ]
 )
 data class EdgeEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
+    val profileId: String = "legacy-local",
     val fromId: Long,
     val fromType: String,
     val toId: Long,
