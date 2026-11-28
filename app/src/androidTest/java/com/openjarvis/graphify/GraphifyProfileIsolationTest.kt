@@ -158,6 +158,7 @@ class GraphifyProfileIsolationTest {
         } catch (expected: IllegalArgumentException) {
             assertEquals("Graph edge target is not owned by this profile", expected.message)
         }
+        assertTrue(db.edgeDao().getOutgoingEdges(alphaTaskId, "task", "alpha").isEmpty())
     }
 
     @Test
