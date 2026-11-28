@@ -29,7 +29,7 @@ interface PatternNodeDao {
     @Query("UPDATE pattern_nodes SET timeOfDayMask = :timeMask WHERE id = :id AND profileId = :profileId")
     suspend fun updateTimeMask(id: Long, profileId: String, timeMask: Int)
     
-    @Query("UPDATE pattern_nodes SET occurrenceCount = occurrenceCount + 1, lastSeen = :timestamp WHERE id = :id")
+    @Query("UPDATE pattern_nodes SET occurrenceCount = occurrenceCount + 1, lastSeen = :timestamp WHERE id = :id AND profileId = :profileId")
     suspend fun incrementOccurrence(id: Long, profileId: String, timestamp: Long = System.currentTimeMillis())
     
     @Query("UPDATE pattern_nodes SET confidence = confidence * :decayFactor WHERE profileId = :profileId AND confidence > 0.1")
