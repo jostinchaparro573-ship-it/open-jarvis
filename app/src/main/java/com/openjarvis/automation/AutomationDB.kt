@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.*
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.openjarvis.profile.ProfileSession
 
 @Entity(tableName = "automations")
 data class AutomationEntity(
@@ -20,7 +21,7 @@ data class AutomationEntity(
     val lastRun: Long? = null,
     val lastResult: String? = null,
     val runCount: Int = 0,
-    @ColumnInfo(defaultValue = "'legacy-local'") val profileId: String = "legacy-local"
+    @ColumnInfo(defaultValue = "'legacy-local'") val profileId: String = ProfileSession.LOCAL_PROFILE_ID
 )
 
 @Dao
