@@ -338,15 +338,25 @@ fun executeTask(cleanCommand: String) {
         
         val apps: List<ResolveInfo> = pm.queryIntentActivities(intent, 0)
         
-        val normalizedLabel = label.lowercase().trim()
-        
-        for (app in apps) {
-            val appLabel = app.loadLabel(pm).toString().lowercase()
-            if (appLabel == normalizedLabel || appLabel.contains(normalizedLabel) || normalizedLabel.contains(appLabel)) {
-                return app.activityInfo.packageName
-            }
+        val normalizedLabel = label.trim().lowercase()
+        if (normalizedLabel.isBlank()) return null
+
+        val labeledApps = apps.map { app ->
+            app.activityInfo.packageName to app.loadLabel(pm).toString().trim().lowercase()
         }
-        
-        return null
+        val exactMatches = labeledApps
+            .filter { (_, appLabel) -> appLabel == normalizedLabel }
+            .map { (packageName, _) -> packageName }
+            .distinct()
+        if (exactMatches.size == 1) return exactMatches.single()
+        if (exactMatches.size > 1) return null
+
+        // Allow a partial name only when it identifies one unique app. Never
+        // launch the first arbitrary match for a broad or ambiguous label.
+        val partialMatches = labeledApps
+            .filter { (_, appLabel) -> appLabel.contains(normalizedLabel) }
+            .map { (packageName, _) -> packageName }
+            .distinct()
+        return partialMatches.singleOrNull()
     }
 }
