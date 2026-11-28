@@ -1,7 +1,7 @@
 # Account and Profile Isolation — Design Before Implementation
 
-**Status:** Proposed architecture; not implemented.  
-**Reviewed:** 2026-11-12  
+**Status:** Partially implemented in Graphify schema/DAO; end-to-end profile sessions and account switching remain unimplemented.  
+**Reviewed:** 2026-11-28  
 **Scope:** Android first; Google sign-in may be added later. The app must also work before sign-in without mixing one person's memory with another's.
 
 ## 1. Requirements and non-goals
@@ -47,7 +47,7 @@ Do not make a quick additive migration and assume isolation is solved. The imple
 7. Perform migration transactionally and preserve data; add explicit rollback/failure handling and schema export.
 8. Update every constructor/call site so profile scope is required, not optional with a global default.
 
-A versioned migration must be tested against a real v3 database fixture. Do not use destructive migration in production.
+Graphify schema v4 now includes an additive 3→4 migration that assigns existing rows to `legacy-local` and rebuilds profile-prefixed indexes. The migration has not yet been exercised against a real v3 fixture in CI. Do not enable account switching or use destructive migration in production.
 
 ## 5. Session and account switching
 
@@ -89,7 +89,7 @@ Define retention limits for task transcripts and contact history. Deletion must 
 
 ## Current audit evidence
 
-The current Graphify v3 schema has AppNode, TaskNode, ContactNode, PatternNode, ProviderNode, EdgeEntity and AppIntelligenceEntity. Their inspected fields have no profile key. The inspected DAO queries select across the entire table. This is a confirmed structural gap, not a claim that account switching is already present.
+Before the latest change, Graphify v3 had AppNode, TaskNode, ContactNode, PatternNode, ProviderNode and EdgeEntity without profile keys. Graphify v4 now adds `profileId` to those six personal/learned entity types and scopes the inspected DAO queries and mutation operations. `AppIntelligenceEntity` remains global pending classification. This is storage-level groundwork, not proof that account switching is safe.
 
 
 ## 9. Additional stores and process entry points found in the call-site audit
@@ -121,3 +121,17 @@ The current provider implementations must also be audited for secret exposure in
 - Repository instances in AgentCore, PromptEngine, AnalysisEngine, MainActivity, and OverlayService all receive the same explicit profile session.
 - Switching profiles cancels old ProfileSession child jobs and drops old in-memory prompt/working memory before new context is loaded.
 - Profile deletion removes its automation rows, pending unique work, secrets, and profile-scoped preferences.
+
+
+## 12. Implemented storage-level profile scope (2026-11-28)
+
+The development branch now contains:
+
+- Graphify Room schema version 4 and migration 3→4.
+- A non-null `profileId` on AppNode, TaskNode, ContactNode, PatternNode, ProviderNode and EdgeEntity. Existing rows receive `legacy-local`.
+- Profile-filtered DAO reads, Flows, lookups, update statements and deletes for these entity types.
+- Profile-prefixed indexes; the migration drops legacy TaskNode and EdgeEntity indexes whose definitions changed.
+- `GraphifyRepository(context, profileId)` writes and reads within the supplied profile. Its compatibility default is still `legacy-local`, so all existing construction sites must be migrated to an explicit ProfileSession before multiple profiles are enabled.
+- Android instrumentation tests for separate task/contact history, profile-filtered graph edges and rejecting a provider usage update with the wrong profile.
+
+Remaining blockers: compile/CI validation of this commit, a real v3 migration fixture test, audit all repository/DAO call sites, endpoint ownership validation for graph edges, uniqueness constraints for natural keys, profile-specific provider/voice preference storage, app-intelligence classification, and ProfileSession injection/cancellation. Google sign-in remains disabled until these are completed.

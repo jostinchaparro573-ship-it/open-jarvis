@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-11-28  
 Working branch: jarvis/foundation-fixes-2026-11-09  
-Latest code commit reviewed: f4b6fe2d8eb7542b3554687fa3d0a2ba3001661e (static review; latest build not yet verified)
+Latest implementation commit reviewed: 3d8c33a97a2e6cfc04b96107b0ece468bbb41da3 (static review; latest build not yet verified)
 
 This is a working development branch. The main branch has not been changed. No APK has been generated for the user, installed on the HONOR phone, or published.
 
@@ -33,6 +33,9 @@ This is a working development branch. The main branch has not been changed. No A
 - Added microphone runtime permission handling before enabling push-to-talk.
 - Documented the user's selected wake phrases: “OK Jarvis” and “Hey Jarvis”; implementation remains planned, not available.
 - Scoped automation records and WorkManager jobs by `profileId`; legacy records remain under `legacy-local`. The worker still refuses to execute because the safe command executor is not implemented.
+- Added Graphify schema v4 profile IDs to app usage, task history, contacts, learned patterns, provider usage and graph edges. Existing rows migrate to `legacy-local`.
+- Updated Graphify DAO reads, flows, updates and deletes to include profile ownership, and added profile-isolation instrumentation tests for tasks, contacts, edges and profile-owned provider updates.
+- Added migration index cleanup for the old unscoped TaskNode and EdgeEntity indexes.
 - Added local image OCR and basic labels in the dashboard; selected photos are not uploaded by those features.
 - Added a local vector-sketch studio with simple templates and gallery saving. This is explicitly not free-form AI image generation.
 
@@ -70,7 +73,7 @@ When all 12 items are verified, tell the user explicitly that the first structur
 
 ## Important incomplete areas
 
-- Graphify still uses one shared graphify.db without account/profile identifiers. Automation rows and WorkManager job names/input are now profile-scoped, but the real ProfileSession is not yet injected through all creation sites; the constructor's compatibility default remains `legacy-local`. Provider credentials and voice preferences are encrypted but stored in app-global preference namespaces. Google sign-in and account switching are not implemented.
+- Graphify now stores profile IDs on its personal/learned entities and scopes DAO operations, but `GraphifyRepository` still has a compatibility default of `legacy-local`; the real ProfileSession is not injected through all creation sites. Multi-profile isolation is therefore not enabled end-to-end yet. `AppIntelligenceEntity` remains device-global and needs a final data-classification decision. Automation rows and WorkManager job names/input are profile-scoped, but profile-session wiring remains incomplete. Provider credentials and voice preferences are encrypted but stored in app-global preference namespaces. Google sign-in and account switching are not implemented.
 - The Graphify and automation databases are not encrypted at the application layer. Provider credentials and voice preferences use EncryptedSharedPreferences, but are not separated by profile.
 - The notification listener is not registered in the manifest. No historical WhatsApp messages are accessible.
 - Voice is Android SpeechRecognizer push-to-talk. The user reviews the transcript and taps Send. No automatic voice-to-AgentCore execution or always-on wake phrase exists.
@@ -96,9 +99,9 @@ Do not merge to main, generate or distribute a release APK, install it on the us
 
 ## Account isolation design review (2026-11-12)
 
-A static audit confirmed that Graphify's current tables and DAO queries have no account/profile scope. This remains a blocker; no schema change has been made yet. See `docs/ACCOUNT_ISOLATION_DESIGN.md` for the proposed migration-safe design and test gates. Existing rows must not be silently assigned to a newly authenticated Google account.
+Graphify profile scoping has been added in schema/DAO code, but is not yet verified by a fresh CI build or a real v3 migration fixture. See `docs/ACCOUNT_ISOLATION_DESIGN.md` for the proposed migration-safe design and test gates. Existing rows must not be silently assigned to a newly authenticated Google account.
 
 
 ## Expanded profile boundary audit (2026-11-12)
 
-The account-isolation design now includes both Room databases, encrypted preference namespaces, independent GraphifyRepository construction sites, in-memory conversation/task context, provider instances, and WorkManager jobs. See sections 9–11 of `docs/ACCOUNT_ISOLATION_DESIGN.md`. No multi-profile code has been enabled yet.
+The account-isolation design now includes both Room databases, encrypted preference namespaces, independent GraphifyRepository construction sites, in-memory conversation/task context, provider instances, and WorkManager jobs. See sections 9–11 of `docs/ACCOUNT_ISOLATION_DESIGN.md`. Partial multi-profile storage code is now present; account switching and shared ProfileSession wiring are still disabled.
