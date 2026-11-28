@@ -11,7 +11,7 @@ interface AppNodeDao {
     @Query("SELECT * FROM app_nodes WHERE profileId = :profileId ORDER BY useCount DESC LIMIT :limit")
     fun observeMostUsedApps(profileId: String, limit: Int): Flow<List<AppNode>>
     
-    @Query("SELECT * FROM app_nodes ORDER BY useCount DESC LIMIT :limit")
+    @Query("SELECT * FROM app_nodes WHERE profileId = :profileId ORDER BY useCount DESC LIMIT :limit")
     suspend fun getMostUsedApps(profileId: String, limit: Int): List<AppNode>
     
     @Query("SELECT * FROM app_nodes WHERE packageName = :packageName AND profileId = :profileId LIMIT 1")

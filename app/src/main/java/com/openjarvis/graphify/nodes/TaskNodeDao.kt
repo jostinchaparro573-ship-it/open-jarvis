@@ -8,7 +8,7 @@ interface TaskNodeDao {
     @Query("SELECT * FROM task_nodes WHERE profileId = :profileId ORDER BY timestamp DESC LIMIT :limit")
     fun observeRecentTasks(profileId: String, limit: Int): Flow<List<TaskNode>>
     
-    @Query("SELECT * FROM task_nodes ORDER BY timestamp DESC LIMIT :limit")
+    @Query("SELECT * FROM task_nodes WHERE profileId = :profileId ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getRecentTasks(profileId: String, limit: Int): List<TaskNode>
     
     @Query("SELECT * FROM task_nodes WHERE profileId = :profileId AND command LIKE '%' || :command || '%' ORDER BY timestamp DESC LIMIT :limit")

@@ -100,6 +100,7 @@ class GraphifyRepository(context: Context, private val profileId: String = "lega
                 taskNodeDao.getTasksByCommand(command.trim(), profileId, 10)
             }
             val patterns = patternNodeDao.getActivePatterns(
+                profileId,
                 System.currentTimeMillis() - 7 * 24 * 60 * 60 * 1000,
                 0.3f
             )
@@ -152,7 +153,7 @@ class GraphifyRepository(context: Context, private val profileId: String = "lega
             }
         }
 
-        val contacts = contactNodeDao.getRecentContacts(3)
+        val contacts = contactNodeDao.getRecentContacts(profileId, 3)
         for (contact in contacts) {
             if (suggestions.size >= 3) break
             val suggestion = "call ${contact.name}"

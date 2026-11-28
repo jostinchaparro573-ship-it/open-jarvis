@@ -14,7 +14,7 @@ interface PatternNodeDao {
     @Query("SELECT * FROM pattern_nodes WHERE profileId = :profileId AND lastSeen > :since AND confidence > :minConfidence ORDER BY confidence DESC")
     fun observeActivePatterns(profileId: String, since: Long, minConfidence: Float = 0.3f): Flow<List<PatternNode>>
     
-    @Query("SELECT * FROM pattern_nodes WHERE lastSeen > :since AND confidence > :minConfidence ORDER BY confidence DESC")
+    @Query("SELECT * FROM pattern_nodes WHERE profileId = :profileId AND lastSeen > :since AND confidence > :minConfidence ORDER BY confidence DESC")
     suspend fun getActivePatterns(profileId: String, since: Long, minConfidence: Float = 0.3f): List<PatternNode>
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -26,7 +26,7 @@ interface PatternNodeDao {
     @Query("UPDATE pattern_nodes SET confidence = :confidence, lastSeen = :timestamp WHERE id = :id AND profileId = :profileId")
     suspend fun updateConfidence(id: Long, profileId: String, confidence: Float, timestamp: Long = System.currentTimeMillis())
 
-    @Query("UPDATE pattern_nodes SET timeOfDayMask = :timeMask WHERE id = :id")
+    @Query("UPDATE pattern_nodes SET timeOfDayMask = :timeMask WHERE id = :id AND profileId = :profileId")
     suspend fun updateTimeMask(id: Long, profileId: String, timeMask: Int)
     
     @Query("UPDATE pattern_nodes SET occurrenceCount = occurrenceCount + 1, lastSeen = :timestamp WHERE id = :id")

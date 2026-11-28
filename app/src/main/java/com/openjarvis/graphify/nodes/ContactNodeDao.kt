@@ -8,7 +8,7 @@ interface ContactNodeDao {
     @Query("SELECT * FROM contact_nodes WHERE profileId = :profileId ORDER BY lastContacted DESC LIMIT :limit")
     fun observeRecentContacts(profileId: String, limit: Int): Flow<List<ContactNode>>
     
-    @Query("SELECT * FROM contact_nodes ORDER BY lastContacted DESC LIMIT :limit")
+    @Query("SELECT * FROM contact_nodes WHERE profileId = :profileId ORDER BY lastContacted DESC LIMIT :limit")
     suspend fun getRecentContacts(profileId: String, limit: Int): List<ContactNode>
     
     @Query("SELECT * FROM contact_nodes WHERE profileId = :profileId AND (name LIKE :name OR phoneNumber LIKE :phone) ORDER BY contactCount DESC LIMIT 1")
@@ -26,6 +26,6 @@ interface ContactNodeDao {
     @Update
     suspend fun update(contactNode: ContactNode)
     
-    @Query("UPDATE contact_nodes SET lastContacted = :timestamp, contactCount = contactCount + 1 WHERE id = :id")
+    @Query("UPDATE contact_nodes SET lastContacted = :timestamp, contactCount = contactCount + 1 WHERE id = :id AND profileId = :profileId")
     suspend fun incrementContact(id: Long, profileId: String, timestamp: Long = System.currentTimeMillis())
 }
