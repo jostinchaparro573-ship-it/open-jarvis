@@ -8,6 +8,12 @@ interface TaskNodeDao {
     @Query("SELECT * FROM task_nodes WHERE profileId = :profileId ORDER BY timestamp DESC LIMIT :limit")
     fun observeRecentTasks(profileId: String, limit: Int): Flow<List<TaskNode>>
     
+    @Query("SELECT COUNT(*) AS totalTasks, " +
+        "COALESCE(SUM(CASE WHEN timestamp > :cutoff THEN 1 ELSE 0 END), 0) AS tasksToday, " +
+        "COALESCE(SUM(CASE WHEN result LIKE '%Error%' OR result LIKE '%Failed%' THEN 1 ELSE 0 END), 0) AS failedTasks " +
+        "FROM task_nodes WHERE profileId = :profileId")
+    suspend fun getTaskStats(profileId: String, cutoff: Long): TaskNodeStats
+
     @Query("SELECT * FROM task_nodes WHERE profileId = :profileId ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getRecentTasks(profileId: String, limit: Int): List<TaskNode>
     
@@ -23,3 +29,9 @@ interface TaskNodeDao {
     @Query("DELETE FROM task_nodes WHERE profileId = :profileId AND timestamp < :cutoff")
     suspend fun deleteOld(cutoff: Long, profileId: String)
 }
+
+data class TaskNodeStats(
+    val totalTasks: Int,
+    val tasksToday: Int,
+    val failedTasks: Int
+)
