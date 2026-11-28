@@ -10,10 +10,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.util.Calendar
+import com.openjarvis.profile.ProfileSession
 
 class GraphifyRepository(
     context: Context,
-    private val profileId: String = "legacy-local",
+    private val profileId: String = ProfileSession.LOCAL_PROFILE_ID,
     private val db: GraphifyDB = GraphifyDB.getInstance(context)
 ) {
     init { require(profileId.isNotBlank()) { "profileId must not be blank" } }
