@@ -50,6 +50,13 @@ class GraphifyProfileIsolationTest {
                         db.execSQL("CREATE TABLE pattern_nodes (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, sequenceHash TEXT NOT NULL, sequenceString TEXT NOT NULL, occurrenceCount INTEGER NOT NULL, lastSeen INTEGER NOT NULL, confidence REAL NOT NULL, timeOfDayMask INTEGER NOT NULL, dayOfWeekMask INTEGER NOT NULL)")
                         db.execSQL("CREATE TABLE provider_nodes (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, providerName TEXT NOT NULL, modelName TEXT, lastUsed INTEGER NOT NULL, useCount INTEGER NOT NULL, successCount INTEGER NOT NULL, totalLatencyMs INTEGER NOT NULL)")
                         db.execSQL("CREATE TABLE edge_entities (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, fromId INTEGER NOT NULL, fromType TEXT NOT NULL, toId INTEGER NOT NULL, toType TEXT NOT NULL, edgeType TEXT NOT NULL, weight REAL NOT NULL, lastUpdated INTEGER NOT NULL)")
+                        db.execSQL("CREATE TABLE app_intelligence (packageName TEXT PRIMARY KEY NOT NULL, appName TEXT NOT NULL, category TEXT NOT NULL, capabilities TEXT NOT NULL, trustScore REAL NOT NULL, lastAnalyzed INTEGER NOT NULL, isAIApp INTEGER NOT NULL, aiMeta TEXT)")
+                        db.execSQL("CREATE INDEX index_app_nodes_lastUsed ON app_nodes(lastUsed)")
+                        db.execSQL("CREATE INDEX index_contact_nodes_lastContacted ON contact_nodes(lastContacted)")
+                        db.execSQL("CREATE INDEX index_pattern_nodes_lastSeen ON pattern_nodes(lastSeen)")
+                        db.execSQL("CREATE INDEX index_provider_nodes_lastUsed ON provider_nodes(lastUsed)")
+                        db.execSQL("CREATE INDEX index_app_intel_category ON app_intelligence(category)")
+                        db.execSQL("CREATE INDEX index_app_intel_ai ON app_intelligence(isAIApp)")
                         db.execSQL("CREATE INDEX index_task_nodes_timestamp ON task_nodes(timestamp)")
                         db.execSQL("CREATE INDEX index_task_nodes_providerUsed ON task_nodes(providerUsed)")
                         db.execSQL("CREATE INDEX index_task_nodes_command ON task_nodes(command)")
@@ -108,6 +115,24 @@ class GraphifyProfileIsolationTest {
                     assertTrue(cursor.moveToFirst())
                     assertEquals("Missing migrated index $index", 1, cursor.getInt(0))
                 }
+            }
+
+            // Mark the manually migrated fixture as v4, then let Room validate
+            // the complete entity/index schema and execute real DAO queries.
+            db.version = 4
+            helper.close()
+            val roomDb = Room.databaseBuilder(context, GraphifyDB::class.java, name).build()
+            try {
+                assertEquals(
+                    listOf("historic task"),
+                    roomDb.taskNodeDao().getRecentTasks("legacy-local", 10).map { it.command }
+                )
+                assertEquals(
+                    listOf("Legacy Contact"),
+                    roomDb.contactNodeDao().getRecentContacts("legacy-local", 10).map { it.name }
+                )
+            } finally {
+                roomDb.close()
             }
         } finally {
             helper.close()
