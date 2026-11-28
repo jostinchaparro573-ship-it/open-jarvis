@@ -25,6 +25,9 @@ interface TaskNodeDao {
 
     @Insert
     suspend fun insert(taskNode: TaskNode): Long
+
+    @Insert
+    suspend fun insertAll(taskNodes: List<TaskNode>): List<Long>
     
     @Query("DELETE FROM task_nodes WHERE profileId = :profileId AND timestamp < :cutoff")
     suspend fun deleteOld(cutoff: Long, profileId: String)
