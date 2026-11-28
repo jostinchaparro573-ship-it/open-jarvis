@@ -335,28 +335,9 @@ fun executeTask(cleanCommand: String) {
         val intent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
         }
-        
         val apps: List<ResolveInfo> = pm.queryIntentActivities(intent, 0)
-        
-        val normalizedLabel = label.trim().lowercase()
-        if (normalizedLabel.isBlank()) return null
-
         val labeledApps = apps.map { app ->
-            app.activityInfo.packageName to app.loadLabel(pm).toString().trim().lowercase()
+            app.activityInfo.packageName to app.loadLabel(pm).toString()
         }
-        val exactMatches = labeledApps
-            .filter { (_, appLabel) -> appLabel == normalizedLabel }
-            .map { (packageName, _) -> packageName }
-            .distinct()
-        if (exactMatches.size == 1) return exactMatches.single()
-        if (exactMatches.size > 1) return null
-
-        // Allow a partial name only when it identifies one unique app. Never
-        // launch the first arbitrary match for a broad or ambiguous label.
-        val partialMatches = labeledApps
-            .filter { (_, appLabel) -> appLabel.contains(normalizedLabel) }
-            .map { (packageName, _) -> packageName }
-            .distinct()
-        return partialMatches.singleOrNull()
-    }
-}
+        return AppLabelResolver.resolve(label, labeledApps)
+    }}
