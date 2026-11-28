@@ -1,6 +1,7 @@
 package com.openjarvis.automation
 
 import android.content.Context
+import com.openjarvis.profile.ProfileSession
 import androidx.work.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,7 +10,7 @@ import java.util.concurrent.TimeUnit
 
 class AutomationManager(
     private val context: Context,
-    private val profileId: String = "legacy-local"
+    private val profileId: String = ProfileSession.LOCAL_PROFILE_ID
 ) {
     init { require(profileId.isNotBlank()) { "Profile ID must not be blank" } }
     private fun workName(id: String) = "$profileId:$id"
