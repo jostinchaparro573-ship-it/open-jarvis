@@ -134,10 +134,10 @@ The development branch now contains:
 - `GraphifyRepository(context, profileId)` writes and reads within the supplied profile. Its compatibility default is still `legacy-local`, so all existing construction sites must be migrated to an explicit ProfileSession before multiple profiles are enabled.
 - Android instrumentation tests for separate task/contact history, profile-filtered graph edges and rejecting a provider usage update with the wrong profile.
 
-Remaining blockers: compile/CI validation of this commit, a real v3 migration fixture test, audit all repository/DAO call sites, tests for endpoint ownership rejection, uniqueness constraints for natural keys, profile-specific provider/voice preference storage, app-intelligence classification, and ProfileSession injection/cancellation. Google sign-in remains disabled until these are completed.
+Remaining blockers: compile/CI validation of this commit, a real v3 migration fixture test, audit all repository/DAO call sites, CI execution of endpoint ownership rejection tests, uniqueness constraints for natural keys, profile-specific provider/voice preference storage, app-intelligence classification, and ProfileSession injection/cancellation. Google sign-in remains disabled until these are completed.
 
 
-Repository edge insertion now validates both endpoints against profile-scoped DAO lookups before writing an edge. This prevents the repository's supported task/app/contact/pattern/provider edge types from linking records across profiles. The check still needs an instrumentation test and transactional review; it is not a foreign-key constraint.
+Repository edge insertion now validates both endpoints against profile-scoped DAO lookups before writing an edge. This prevents the repository's supported task/app/contact/pattern/provider edge types from linking records across profiles. An instrumentation test now covers rejection of a cross-profile task-to-contact edge. The check still needs CI execution and transactional review; it is not a foreign-key constraint.
 
 
 Known GraphifyRepository construction sites in AgentCore, PromptEngine, AnalysisEngine, MainActivity and OverlayService now pass `ProfileSession.LOCAL_PROFILE_ID` explicitly. The current ProfileSession is a single local constant only; it does not implement sign-in, profile switching, or lifecycle cancellation.

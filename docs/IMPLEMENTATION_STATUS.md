@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-11-28  
 Working branch: jarvis/foundation-fixes-2026-11-09  
-Latest implementation commit reviewed: cb315d7cd30f74d60a0c301f770d79044c3f720f (static review; latest build not yet verified)
+Latest implementation commit reviewed: a2cbdca26f6cbb8de7de871f1c5fcb9ef8192de2 (static review; latest build not yet verified)
 
 This is a working development branch. The main branch has not been changed. No APK has been generated for the user, installed on the HONOR phone, or published.
 
@@ -34,7 +34,7 @@ This is a working development branch. The main branch has not been changed. No A
 - Documented the user's selected wake phrases: “OK Jarvis” and “Hey Jarvis”; implementation remains planned, not available.
 - Scoped automation records and WorkManager jobs by `profileId`; legacy records remain under `legacy-local`. The worker still refuses to execute because the safe command executor is not implemented.
 - Added Graphify schema v4 profile IDs to app usage, task history, contacts, learned patterns, provider usage and graph edges. Existing rows migrate to `legacy-local`.
-- Updated Graphify DAO reads, flows, updates and deletes to include profile ownership, and added profile-isolation instrumentation tests for tasks, contacts, edges and profile-owned provider updates.
+- Updated Graphify DAO reads, flows, updates and deletes to include profile ownership, and added profile-isolation instrumentation tests for tasks, contacts, edges, profile-owned provider updates, and repository rejection of cross-profile graph edges.
 - GraphifyRepository now checks that both edge endpoints exist in the same profile before inserting a relationship.
 - Added a single-device `ProfileSession.LOCAL_PROFILE_ID` and explicitly passed it into the known GraphifyRepository construction sites in AgentCore, PromptEngine, AnalysisEngine, MainActivity and OverlayService.
 - Added migration index cleanup for the old unscoped TaskNode and EdgeEntity indexes.
