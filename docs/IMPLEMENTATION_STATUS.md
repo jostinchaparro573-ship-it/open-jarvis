@@ -1,8 +1,8 @@
 # OpenJarvis — Implementation Status
 
-Last reviewed: 2026-11-11  
+Last reviewed: 2026-11-28  
 Working branch: jarvis/foundation-fixes-2026-11-09  
-Latest code commit reviewed: 6e7976cec8f1d321f1839c570c1641bc52eeba60
+Latest code commit reviewed: f4b6fe2d8eb7542b3554687fa3d0a2ba3001661e (static review; latest build not yet verified)
 
 This is a working development branch. The main branch has not been changed. No APK has been generated for the user, installed on the HONOR phone, or published.
 
@@ -32,6 +32,9 @@ This is a working development branch. The main branch has not been changed. No A
 - Replaced always-green dashboard status and fixed zero-valued app/pattern metrics with truthful status and repository-derived counts.
 - Added microphone runtime permission handling before enabling push-to-talk.
 - Documented the user's selected wake phrases: “OK Jarvis” and “Hey Jarvis”; implementation remains planned, not available.
+- Scoped automation records and WorkManager jobs by `profileId`; legacy records remain under `legacy-local`. The worker still refuses to execute because the safe command executor is not implemented.
+- Added local image OCR and basic labels in the dashboard; selected photos are not uploaded by those features.
+- Added a local vector-sketch studio with simple templates and gallery saving. This is explicitly not free-form AI image generation.
 
 ## CI evidence
 
@@ -41,7 +44,7 @@ This is a working development branch. The main branch has not been changed. No A
 - Run 43135249596 at commit ee2facde: Kotlin compile, unit tests, and lint passed after correcting a contact-token matching test failure.
 - Run 43135922678 at commit 6e7976ce: Kotlin compile, unit tests, and lint passed.
 
-The CI workflow does not run connected Android instrumentation tests. It does not test on a physical HONOR X6C and does not validate background wake-word behavior.
+CI now attempts connected Android instrumentation tests. Run 43306910796 at commit e6412816 passed Kotlin compilation, JVM unit tests, and lint, but failed while waiting for the API 34 emulator to boot (timeout), before instrumentation tests ran. The workflow was updated at commit 49f9dfd2 to enable KVM permissions and increase emulator boot timeout to 900 seconds. No CI result has yet been observed for the current image-sketch commit f4b6fe2d. CI does not test on a physical HONOR X6C or validate background wake-word behavior.
 
 ## Foundation gate (F0) progress
 
@@ -67,7 +70,7 @@ When all 12 items are verified, tell the user explicitly that the first structur
 
 ## Important incomplete areas
 
-- Graphify uses one shared graphify.db without account/profile identifiers. A second automations.db is also unscoped. Provider credentials and voice preferences are encrypted but stored in app-global preference namespaces. Google sign-in and account switching are not implemented.
+- Graphify still uses one shared graphify.db without account/profile identifiers. Automation rows and WorkManager job names/input are now profile-scoped, but the real ProfileSession is not yet injected through all creation sites; the constructor's compatibility default remains `legacy-local`. Provider credentials and voice preferences are encrypted but stored in app-global preference namespaces. Google sign-in and account switching are not implemented.
 - The Graphify and automation databases are not encrypted at the application layer. Provider credentials and voice preferences use EncryptedSharedPreferences, but are not separated by profile.
 - The notification listener is not registered in the manifest. No historical WhatsApp messages are accessible.
 - Voice is Android SpeechRecognizer push-to-talk. The user reviews the transcript and taps Send. No automatic voice-to-AgentCore execution or always-on wake phrase exists.
@@ -77,9 +80,9 @@ When all 12 items are verified, tell the user explicitly that the first structur
 - ScreenWatcher is not an active integrated feature; tap and speech actions are blocked pending lifecycle/confirmation integration.
 - ProviderFallbackChain currently obtains the same active provider for each fallback name; it is not a real multi-provider fallback implementation.
 - AppBuilderMode does not perform a real Gradle build or ZIP packaging.
-- Automation work is deliberately not executed. AutomationDB and WorkManager input are not profile-scoped; execution must remain disabled until profile ownership is enforced.
+- Automation work is deliberately not executed. Database and WorkManager profile scoping has been added, but profile-session wiring and a safe command executor remain incomplete; execution must stay disabled.
 - Provider settings do not yet load all previously saved provider/model values back into the settings UI.
-- Android instrumentation tests are present but not run by the current CI workflow.
+- Android instrumentation tests are present and configured in CI; the last recorded attempt timed out during emulator boot, and the current branch changes still need a fresh validation run.
 - No APK has been built for distribution or installed on the user's phone.
 
 ## Future phone-call capability
