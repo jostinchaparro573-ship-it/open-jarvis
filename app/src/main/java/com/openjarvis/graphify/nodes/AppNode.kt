@@ -3,12 +3,13 @@ package com.openjarvis.graphify.nodes
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.Index
+import com.openjarvis.profile.ProfileSession
 
 @Entity(tableName = "app_nodes", indices = [Index(value = ["profileId", "lastUsed"])])
 data class AppNode(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    val profileId: String = "legacy-local",
+    val profileId: String = ProfileSession.LOCAL_PROFILE_ID,
     val packageName: String,
     val label: String,
     val lastUsed: Long = System.currentTimeMillis(),
