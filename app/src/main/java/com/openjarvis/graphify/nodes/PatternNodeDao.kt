@@ -20,8 +20,8 @@ interface PatternNodeDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(patternNode: PatternNode): Long
     
-    @Update
-    suspend fun update(patternNode: PatternNode)
+    @Query("UPDATE pattern_nodes SET sequenceString = :sequenceString, occurrenceCount = :occurrenceCount, lastSeen = :lastSeen, confidence = :confidence, timeOfDayMask = :timeOfDayMask, dayOfWeekMask = :dayOfWeekMask WHERE id = :id AND profileId = :profileId")
+    suspend fun update(id: Long, profileId: String, sequenceString: String, occurrenceCount: Int, lastSeen: Long, confidence: Float, timeOfDayMask: Int, dayOfWeekMask: Int)
     
     @Query("UPDATE pattern_nodes SET confidence = :confidence, lastSeen = :timestamp WHERE id = :id AND profileId = :profileId")
     suspend fun updateConfidence(id: Long, profileId: String, confidence: Float, timestamp: Long = System.currentTimeMillis())
