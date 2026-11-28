@@ -2,6 +2,9 @@ package com.openjarvis.ui.dashboard
 
 import androidx.compose.animation.*
 import android.graphics.Bitmap
+import android.content.ContentValues
+import android.os.Environment
+import android.provider.MediaStore
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
@@ -15,8 +18,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.openjarvis.vision.VisionModule
+import com.openjarvis.vision.SimpleSketchGenerator
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,6 +44,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -124,6 +130,10 @@ fun DashboardScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             VisionImageSection()
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            SimpleDrawingSection()
             
             Spacer(modifier = Modifier.height(32.dp))
         }
@@ -785,6 +795,141 @@ private fun VisionImageSection() {
         }
     }
 }
+
+@Composable
+private fun SimpleDrawingSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var prompt by remember { mutableStateOf("Dibujo sencillo de la contracultura") }
+    var generatedBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var status by remember { mutableStateOf("Bocetos locales: contracultura, paz, medio ambiente, ciencia o escuela.") }
+    var isGenerating by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
+    val ownedBitmaps = remember { mutableListOf<Bitmap>() }
+
+    DisposableEffect(ownedBitmaps) {
+        onDispose {
+            ownedBitmaps.forEach { bitmap -> if (!bitmap.isRecycled) bitmap.recycle() }
+            ownedBitmaps.clear()
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = "SIMPLE DRAWING STUDIO",
+            style = TextStyle(fontWeight = FontWeight(600), fontSize = 10.sp,
+                letterSpacing = 3.sp, color = VoidColor.TextDisabled)
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = VoidColor.Void900,
+            border = androidx.compose.foundation.BorderStroke(1.dp, VoidColor.BorderSubtle)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Crear un dibujo básico",
+                    style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(600),
+                        color = VoidColor.TextPrimary))
+                Text(
+                    "Se dibuja en el teléfono con plantillas vectoriales: gratis, sin internet y sin subir tu texto. No es todavía generación libre con IA.",
+                    style = TextStyle(fontSize = 12.sp, color = VoidColor.TextSecondary)
+                )
+                OutlinedTextField(
+                    value = prompt,
+                    onValueChange = { prompt = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("¿Qué dibujo necesitas?") },
+                    minLines = 2,
+                    maxLines = 3,
+                    enabled = !isGenerating
+                )
+                Button(
+                    onClick = {
+                        scope.launch {
+                            isGenerating = true
+                            status = "Creando boceto local…"
+                            try {
+                                val bitmap = withContext(Dispatchers.Default) {
+                                    SimpleSketchGenerator.generate(prompt.trim(), size = 768)
+                                }
+                                ownedBitmaps.add(bitmap)
+                                generatedBitmap = bitmap
+                                status = "Boceto creado en el teléfono. Puedes guardarlo en Imágenes."
+                            } catch (error: Exception) {
+                                status = "No pude crear el boceto: ${error.message ?: "error"}"
+                            } finally {
+                                isGenerating = false
+                            }
+                        }
+                    },
+                    enabled = prompt.isNotBlank() && !isGenerating && !isSaving,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (isGenerating) "Creando…" else "Crear dibujo sencillo") }
+
+                generatedBitmap?.let { bitmap ->
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = "Boceto sencillo creado localmente por Jarvis",
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                isSaving = true
+                                try {
+                                    saveSketchToGallery(context, bitmap)
+                                    status = "Dibujo guardado en Imágenes/OpenJarvis."
+                                } catch (error: Exception) {
+                                    status = "No pude guardar el dibujo: ${error.message ?: "error"}"
+                                } finally {
+                                    isSaving = false
+                                }
+                            }
+                        },
+                        enabled = !isSaving && !isGenerating,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (isSaving) "Guardando…" else "Guardar dibujo en galería") }
+                }
+                Text(status, style = TextStyle(fontSize = 12.sp, color = VoidColor.TextDisabled))
+            }
+        }
+    }
+}
+
+private suspend fun saveSketchToGallery(context: android.content.Context, bitmap: Bitmap): Uri =
+    withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "Jarvis_sketch_${System.currentTimeMillis()}.png")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH,
+                "${Environment.DIRECTORY_PICTURES}/OpenJarvis")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: throw IllegalStateException("No se pudo crear el archivo de imagen")
+        try {
+            val output = resolver.openOutputStream(uri)
+                ?: throw IllegalStateException("No se pudo abrir el archivo para guardar")
+            output.use {
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) {
+                    throw IllegalStateException("La imagen no se pudo codificar")
+                }
+            }
+            val completed = ContentValues().apply {
+                put(MediaStore.Images.Media.IS_PENDING, 0)
+            }
+            resolver.update(uri, completed, null, null)
+            uri
+        } catch (error: Exception) {
+            resolver.delete(uri, null, null)
+            throw error
+        }
+    }
 
 @Composable
 private fun BottomNavBar(
