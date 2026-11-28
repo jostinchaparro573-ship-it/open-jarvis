@@ -1,5 +1,6 @@
 package com.openjarvis.accessibility
 
+import com.openjarvis.agent.AppLabelResolver
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
@@ -49,18 +50,13 @@ class JarvisAccessibilityService : AccessibilityService() {
         val intent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
         }
-        
+
         val apps = pm.queryIntentActivities(intent, 0)
-        val normalizedLabel = label.lowercase()
-        
-        for (app in apps) {
-            val appLabel = app.loadLabel(pm).toString().lowercase()
-            if (appLabel.contains(normalizedLabel) || normalizedLabel.contains(appLabel)) {
-                openAppByPackage(app.activityInfo.packageName)
-                return true
-            }
+        val labeledApps = apps.map { app ->
+            app.activityInfo.packageName to app.loadLabel(pm).toString()
         }
-        return false
+        val packageName = AppLabelResolver.resolve(label, labeledApps) ?: return false
+        return openAppByPackage(packageName)
     }
 
     fun tapByText(text: String): Boolean {
