@@ -10,10 +10,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
-class GraphifyRepository(context: Context, private val profileId: String = "legacy-local") {
+class GraphifyRepository(
+    context: Context,
+    private val profileId: String = "legacy-local",
+    private val db: GraphifyDB = GraphifyDB.getInstance(context)
+) {
     init { require(profileId.isNotBlank()) { "profileId must not be blank" } }
 
-    private val db = GraphifyDB.getInstance(context)
     private val appNodeDao: AppNodeDao = db.appNodeDao()
     private val taskNodeDao: TaskNodeDao = db.taskNodeDao()
     private val contactNodeDao: ContactNodeDao = db.contactNodeDao()

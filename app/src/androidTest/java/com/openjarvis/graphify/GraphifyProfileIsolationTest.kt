@@ -49,6 +49,33 @@ class GraphifyProfileIsolationTest {
     }
 
     @Test
+    fun repositoryRejectsAnEdgeAcrossProfiles() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val repository = GraphifyRepository(context, "alpha", db)
+        val alphaTaskId = db.taskNodeDao().insert(
+            TaskNode(profileId = "alpha", command = "private task", result = "ok")
+        )
+        val betaContactId = db.contactNodeDao().insert(
+            ContactNode(profileId = "beta", name = "Other profile contact")
+        )
+
+        try {
+            repository.insertEdge(
+                EdgeEntity(
+                    fromId = alphaTaskId,
+                    fromType = "task",
+                    toId = betaContactId,
+                    toType = "contact",
+                    edgeType = "task_to_contact"
+                )
+            )
+            throw AssertionError("Cross-profile graph edge should be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertEquals("Graph edge target is not owned by this profile", expected.message)
+        }
+    }
+
+    @Test
     fun graphEdgesAreFilteredByProfileAndUpdatesRespectOwnership() = runBlocking {
         val alphaId = db.providerNodeDao().insert(ProviderNode(profileId = "alpha", providerName = "Local"))
         val betaId = db.providerNodeDao().insert(ProviderNode(profileId = "beta", providerName = "Cloud"))
