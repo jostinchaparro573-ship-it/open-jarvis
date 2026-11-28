@@ -10,7 +10,7 @@ interface AppIntelligenceDao {
     @Query("SELECT * FROM app_intelligence WHERE category = :category")
     suspend fun getByCategory(category: String): List<AppIntelligenceEntity>
     
-    @Query("SELECT * FROM app_intelligence WHERE capabilities LIKE '%' || :capability || '%'")
+    @Query("SELECT * FROM app_intelligence WHERE ',' || capabilities || ',' LIKE '%,' || :capability || ',%'")
     suspend fun getByCapability(capability: String): List<AppIntelligenceEntity>
     
     @Query("SELECT * FROM app_intelligence WHERE isAIApp = 1")
