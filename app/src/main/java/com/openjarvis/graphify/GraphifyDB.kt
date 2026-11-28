@@ -58,6 +58,13 @@ abstract class GraphifyDB : RoomDatabase() {
         
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
+                // Remove pre-profile indexes whose definitions changed in v4.
+                db.execSQL("DROP INDEX IF EXISTS index_task_nodes_timestamp")
+                db.execSQL("DROP INDEX IF EXISTS index_task_nodes_providerUsed")
+                db.execSQL("DROP INDEX IF EXISTS index_task_nodes_command")
+                db.execSQL("DROP INDEX IF EXISTS index_edge_entities_fromId_fromType")
+                db.execSQL("DROP INDEX IF EXISTS index_edge_entities_toId_toType")
+                db.execSQL("DROP INDEX IF EXISTS index_edge_entities_edgeType")
                 listOf("app_nodes", "task_nodes", "contact_nodes", "pattern_nodes", "provider_nodes", "edge_entities")
                     .forEach { db.execSQL("ALTER TABLE $it ADD COLUMN profileId TEXT NOT NULL DEFAULT 'legacy-local'") }
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_app_nodes_profileId_lastUsed ON app_nodes(profileId, lastUsed)")
