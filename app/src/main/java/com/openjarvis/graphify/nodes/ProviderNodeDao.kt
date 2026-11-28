@@ -17,8 +17,8 @@ interface ProviderNodeDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(providerNode: ProviderNode): Long
     
-    @Update
-    suspend fun update(providerNode: ProviderNode)
+    @Query("UPDATE provider_nodes SET modelName = :modelName, lastUsed = :lastUsed, useCount = :useCount, successCount = :successCount, totalLatencyMs = :totalLatencyMs WHERE id = :id AND profileId = :profileId")
+    suspend fun update(id: Long, profileId: String, modelName: String?, lastUsed: Long, useCount: Int, successCount: Int, totalLatencyMs: Long)
     
     @Query("UPDATE provider_nodes SET lastUsed = :timestamp, useCount = useCount + 1 WHERE id = :id AND profileId = :profileId")
     suspend fun incrementUse(id: Long, profileId: String, timestamp: Long = System.currentTimeMillis())

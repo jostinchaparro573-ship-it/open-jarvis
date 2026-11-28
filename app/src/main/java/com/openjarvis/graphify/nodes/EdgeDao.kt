@@ -25,8 +25,8 @@ interface EdgeDao {
     @Insert
     suspend fun insert(edge: EdgeEntity): Long
     
-    @Delete
-    suspend fun delete(edge: EdgeEntity)
+    @Query("DELETE FROM edge_entities WHERE id = :id AND profileId = :profileId")
+    suspend fun delete(id: Long, profileId: String)
     
     @Query("DELETE FROM edge_entities WHERE profileId = :profileId AND lastUpdated < :cutoff")
     suspend fun deleteOld(cutoff: Long, profileId: String)

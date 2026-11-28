@@ -20,8 +20,8 @@ interface AppNodeDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(appNode: AppNode): Long
     
-    @Update
-    suspend fun update(appNode: AppNode)
+    @Query("UPDATE app_nodes SET label = :label, lastUsed = :lastUsed, useCount = :useCount WHERE id = :id AND profileId = :profileId")
+    suspend fun update(id: Long, profileId: String, label: String, lastUsed: Long, useCount: Int)
     
     @Query("UPDATE app_nodes SET lastUsed = :timestamp, useCount = useCount + 1 WHERE id = :id AND profileId = :profileId")
     suspend fun incrementUse(id: Long, profileId: String, timestamp: Long = System.currentTimeMillis())

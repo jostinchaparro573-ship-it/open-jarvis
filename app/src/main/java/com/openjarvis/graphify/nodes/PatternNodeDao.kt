@@ -35,6 +35,6 @@ interface PatternNodeDao {
     @Query("UPDATE pattern_nodes SET confidence = confidence * :decayFactor WHERE profileId = :profileId AND confidence > 0.1")
     suspend fun decayAll(decayFactor: Float, profileId: String)
     
-    @Query("SELECT * FROM pattern_nodes WHERE id = :id")
+    @Query("SELECT * FROM pattern_nodes WHERE id = :id AND profileId = :profileId")
     suspend fun getById(id: Long, profileId: String): PatternNode?
 }

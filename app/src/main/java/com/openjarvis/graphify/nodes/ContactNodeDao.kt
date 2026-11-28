@@ -23,8 +23,8 @@ interface ContactNodeDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(contactNode: ContactNode): Long
     
-    @Update
-    suspend fun update(contactNode: ContactNode)
+    @Query("UPDATE contact_nodes SET name = :name, phoneNumber = :phoneNumber, email = :email, lastContacted = :lastContacted, contactCount = :contactCount, contactMethod = :contactMethod WHERE id = :id AND profileId = :profileId")
+    suspend fun update(id: Long, profileId: String, name: String, phoneNumber: String?, email: String?, lastContacted: Long, contactCount: Int, contactMethod: String?)
     
     @Query("UPDATE contact_nodes SET lastContacted = :timestamp, contactCount = contactCount + 1 WHERE id = :id AND profileId = :profileId")
     suspend fun incrementContact(id: Long, profileId: String, timestamp: Long = System.currentTimeMillis())
