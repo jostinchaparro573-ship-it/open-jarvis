@@ -2,6 +2,7 @@ package com.openjarvis.graphify
 
 import android.content.Context
 import com.openjarvis.graphify.nodes.*
+import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -227,9 +228,11 @@ class GraphifyRepository(
     }
 
     suspend fun insertEdge(edge: EdgeEntity): Long = withContext(Dispatchers.IO) {
-        require(ownsNode(edge.fromId, edge.fromType)) { "Graph edge source is not owned by this profile" }
-        require(ownsNode(edge.toId, edge.toType)) { "Graph edge target is not owned by this profile" }
-        edgeDao.insert(edge.copy(profileId = profileId))
+        db.withTransaction {
+            require(ownsNode(edge.fromId, edge.fromType)) { "Graph edge source is not owned by this profile" }
+            require(ownsNode(edge.toId, edge.toType)) { "Graph edge target is not owned by this profile" }
+            edgeDao.insert(edge.copy(profileId = profileId))
+        }
     }
 
     private suspend fun ownsNode(id: Long, type: String): Boolean = when (type.lowercase()) {
