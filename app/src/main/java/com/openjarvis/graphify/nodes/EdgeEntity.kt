@@ -2,6 +2,7 @@ package com.openjarvis.graphify.nodes
 
 import androidx.room.Entity
 import androidx.room.Index
+import com.openjarvis.profile.ProfileSession
 import androidx.room.PrimaryKey
 
 @Entity(
@@ -15,7 +16,7 @@ import androidx.room.PrimaryKey
 data class EdgeEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    val profileId: String = "legacy-local",
+    val profileId: String = ProfileSession.LOCAL_PROFILE_ID,
     val fromId: Long,
     val fromType: String,
     val toId: Long,
