@@ -57,6 +57,11 @@ class GraphifyProfileIsolationTest {
                         db.execSQL("CREATE INDEX index_edge_entities_toId_toType ON edge_entities(toId, toType)")
                         db.execSQL("CREATE INDEX index_edge_entities_edgeType ON edge_entities(edgeType)")
                         db.execSQL("INSERT INTO task_nodes(command,result,timestamp,providerUsed,latencyMs) VALUES('historic task','kept',123,'local',5)")
+                        db.execSQL("INSERT INTO app_nodes(packageName,label,lastUsed,useCount) VALUES('test.pkg','Test',1,1)")
+                        db.execSQL("INSERT INTO contact_nodes(name,lastContacted,contactCount) VALUES('Legacy Contact',1,1)")
+                        db.execSQL("INSERT INTO pattern_nodes(sequenceHash,sequenceString,occurrenceCount,lastSeen,confidence,timeOfDayMask,dayOfWeekMask) VALUES('hash','legacy pattern',1,1,0.5,0,0)")
+                        db.execSQL("INSERT INTO provider_nodes(providerName,lastUsed,useCount,successCount,totalLatencyMs) VALUES('legacy provider',1,1,1,0)")
+                        db.execSQL("INSERT INTO edge_entities(fromId,fromType,toId,toType,edgeType,weight,lastUpdated) VALUES(1,'TASK',1,'APP','legacy',1.0,1)")
                     }
                     override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
                 })
@@ -78,6 +83,31 @@ class GraphifyProfileIsolationTest {
             db.query("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='index_task_nodes_profileId_timestamp'").use { cursor ->
                 assertTrue(cursor.moveToFirst())
                 assertEquals(1, cursor.getInt(0))
+            }
+            val tables = listOf("app_nodes", "task_nodes", "contact_nodes", "pattern_nodes", "provider_nodes", "edge_entities")
+            for (table in tables) {
+                db.query("SELECT COUNT(*) FROM $table WHERE profileId = 'legacy-local'").use { cursor ->
+                    assertTrue("Expected migrated row in $table", cursor.moveToFirst())
+                    assertEquals("Migration must preserve existing rows in $table", 1, cursor.getInt(0))
+                }
+            }
+            val expectedIndexes = listOf(
+                "index_app_nodes_profileId_lastUsed",
+                "index_task_nodes_profileId_timestamp",
+                "index_task_nodes_profileId_providerUsed",
+                "index_task_nodes_profileId_command",
+                "index_contact_nodes_profileId_lastContacted",
+                "index_pattern_nodes_profileId_lastSeen",
+                "index_provider_nodes_profileId_lastUsed",
+                "index_edge_entities_profileId_fromId_fromType",
+                "index_edge_entities_profileId_toId_toType",
+                "index_edge_entities_profileId_edgeType"
+            )
+            for (index in expectedIndexes) {
+                db.query("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name=?", arrayOf(index)).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("Missing migrated index $index", 1, cursor.getInt(0))
+                }
             }
         } finally {
             helper.close()
