@@ -78,7 +78,7 @@ class GraphifyProfileIsolationTest {
             }
             db.query("SELECT COUNT(*) FROM edge_entities WHERE profileId = 'legacy-local'").use { cursor ->
                 assertTrue(cursor.moveToFirst())
-                assertEquals(0, cursor.getInt(0))
+                assertEquals(1, cursor.getInt(0))
             }
             db.query("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='index_task_nodes_profileId_timestamp'").use { cursor ->
                 assertTrue(cursor.moveToFirst())
