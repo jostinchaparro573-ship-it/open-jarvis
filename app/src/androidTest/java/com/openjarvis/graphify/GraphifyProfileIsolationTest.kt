@@ -183,4 +183,36 @@ class GraphifyProfileIsolationTest {
         assertEquals(1, db.providerNodeDao().getTopProviders("alpha", 10).single().useCount)
         assertEquals(1, db.providerNodeDao().getTopProviders("beta", 10).single().useCount)
     }
+    @Test
+    fun taskStatsAggregateFullProfileHistoryBeyondRecentLimit() = runBlocking {
+        val now = System.currentTimeMillis()
+        val rows = (0 until 1005).map { index ->
+            TaskNode(
+                profileId = if (index == 1004) "beta" else "alpha",
+                command = "task $index",
+                result = when (index) {
+                    0 -> "Error: old failure"
+                    1 -> "Failed: old failure"
+                    else -> "ok"
+                },
+                timestamp = if (index < 2) 1L else now
+            )
+        }
+        db.taskNodeDao().insertAll(rows)
+
+        val stats = db.taskNodeDao().getTaskStats("alpha", now - 24 * 60 * 60 * 1000)
+        assertEquals(1004, stats.totalTasks)
+        assertEquals(1002, stats.tasksToday)
+        assertEquals(2, stats.failedTasks)
+
+        val repository = GraphifyRepository(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+            "alpha",
+            db
+        )
+        val repositoryStats = repository.getTaskStats()
+        assertEquals(1004, repositoryStats.totalTasks)
+        assertEquals(2f / 1004f, repositoryStats.failRate, 0.000001f)
+    }
+
 }
