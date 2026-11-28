@@ -134,4 +134,7 @@ The development branch now contains:
 - `GraphifyRepository(context, profileId)` writes and reads within the supplied profile. Its compatibility default is still `legacy-local`, so all existing construction sites must be migrated to an explicit ProfileSession before multiple profiles are enabled.
 - Android instrumentation tests for separate task/contact history, profile-filtered graph edges and rejecting a provider usage update with the wrong profile.
 
-Remaining blockers: compile/CI validation of this commit, a real v3 migration fixture test, audit all repository/DAO call sites, endpoint ownership validation for graph edges, uniqueness constraints for natural keys, profile-specific provider/voice preference storage, app-intelligence classification, and ProfileSession injection/cancellation. Google sign-in remains disabled until these are completed.
+Remaining blockers: compile/CI validation of this commit, a real v3 migration fixture test, audit all repository/DAO call sites, tests for endpoint ownership rejection, uniqueness constraints for natural keys, profile-specific provider/voice preference storage, app-intelligence classification, and ProfileSession injection/cancellation. Google sign-in remains disabled until these are completed.
+
+
+Repository edge insertion now validates both endpoints against profile-scoped DAO lookups before writing an edge. This prevents the repository's supported task/app/contact/pattern/provider edge types from linking records across profiles. The check still needs an instrumentation test and transactional review; it is not a foreign-key constraint.

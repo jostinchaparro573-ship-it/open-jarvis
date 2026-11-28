@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-11-28  
 Working branch: jarvis/foundation-fixes-2026-11-09  
-Latest implementation commit reviewed: 3d8c33a97a2e6cfc04b96107b0ece468bbb41da3 (static review; latest build not yet verified)
+Latest implementation commit reviewed: 7c73edfb533c2d027de03af2f83cd4c20c919680 (static review; latest build not yet verified)
 
 This is a working development branch. The main branch has not been changed. No APK has been generated for the user, installed on the HONOR phone, or published.
 
@@ -35,6 +35,7 @@ This is a working development branch. The main branch has not been changed. No A
 - Scoped automation records and WorkManager jobs by `profileId`; legacy records remain under `legacy-local`. The worker still refuses to execute because the safe command executor is not implemented.
 - Added Graphify schema v4 profile IDs to app usage, task history, contacts, learned patterns, provider usage and graph edges. Existing rows migrate to `legacy-local`.
 - Updated Graphify DAO reads, flows, updates and deletes to include profile ownership, and added profile-isolation instrumentation tests for tasks, contacts, edges and profile-owned provider updates.
+- GraphifyRepository now checks that both edge endpoints exist in the same profile before inserting a relationship.
 - Added migration index cleanup for the old unscoped TaskNode and EdgeEntity indexes.
 - Added local image OCR and basic labels in the dashboard; selected photos are not uploaded by those features.
 - Added a local vector-sketch studio with simple templates and gallery saving. This is explicitly not free-form AI image generation.
