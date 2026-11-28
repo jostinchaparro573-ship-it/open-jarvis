@@ -1,4 +1,5 @@
 package com.openjarvis.ui
+import com.openjarvis.profile.ProfileSession
 
 import android.content.Intent
 import android.os.Bundle
@@ -29,7 +30,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         
-        graphifyRepo = GraphifyRepository(this)
+        graphifyRepo = GraphifyRepository(this, ProfileSession.LOCAL_PROFILE_ID)
         
         setContent {
             OpenJarvisTheme {

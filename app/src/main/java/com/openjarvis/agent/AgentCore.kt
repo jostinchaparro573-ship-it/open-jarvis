@@ -1,4 +1,5 @@
 package com.openjarvis.agent
+import com.openjarvis.profile.ProfileSession
 
 import android.content.Context
 import android.content.Intent
@@ -29,7 +30,7 @@ import kotlinx.coroutines.sync.withLock
 
 class AgentCore(private val context: Context) {
 
-    private val graphifyRepo = GraphifyRepository(context)
+    private val graphifyRepo = GraphifyRepository(context, ProfileSession.LOCAL_PROFILE_ID)
     private val analysisEngine = AnalysisEngine(context)
     private val universalAdapter = UniversalAdapter(context)
     private val screenReader: ScreenReader?

@@ -1,4 +1,5 @@
 package com.openjarvis.ui
+import com.openjarvis.profile.ProfileSession
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -47,7 +48,7 @@ class OverlayService : LifecycleService() {
 
         agentCore = AgentCore(this)
         voiceManager = VoiceManager(this)
-        graphifyRepo = GraphifyRepository(this)
+        graphifyRepo = GraphifyRepository(this, ProfileSession.LOCAL_PROFILE_ID)
 
         startForeground(NOTIFICATION_ID, createNotification())
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager

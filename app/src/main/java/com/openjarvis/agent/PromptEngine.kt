@@ -1,4 +1,5 @@
 package com.openjarvis.agent
+import com.openjarvis.profile.ProfileSession
 
 import android.content.Context
 import com.openjarvis.graphify.GraphifyRepository
@@ -12,7 +13,7 @@ import org.json.JSONObject
 
 class PromptEngine(private val context: Context) {
     
-    private val graphifyRepo = GraphifyRepository(context)
+    private val graphifyRepo = GraphifyRepository(context, ProfileSession.LOCAL_PROFILE_ID)
     private val skillsEngine = SkillEngine(context)
     private val taskRouter = TaskRouter(context)
     private val conversationContext = ConversationContext()

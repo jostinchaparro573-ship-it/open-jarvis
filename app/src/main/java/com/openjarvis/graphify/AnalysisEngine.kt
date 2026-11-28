@@ -1,4 +1,5 @@
 package com.openjarvis.graphify
+import com.openjarvis.profile.ProfileSession
 
 import android.content.Context
 import com.openjarvis.graphify.nodes.*
@@ -9,7 +10,7 @@ import java.util.Calendar
 
 class AnalysisEngine(context: Context) {
 
-    private val repo = GraphifyRepository(context)
+    private val repo = GraphifyRepository(context, ProfileSession.LOCAL_PROFILE_ID)
 
     suspend fun analyzeLastTask() = withContext(Dispatchers.IO) {
         val recentTasks = repo.getRecentTasks(10)
