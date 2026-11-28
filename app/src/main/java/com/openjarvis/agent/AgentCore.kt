@@ -340,4 +340,5 @@ fun executeTask(cleanCommand: String) {
             app.activityInfo.packageName to app.loadLabel(pm).toString()
         }
         return AppLabelResolver.resolve(label, labeledApps)
-    }}
+    }
+}
