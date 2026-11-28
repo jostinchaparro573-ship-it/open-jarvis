@@ -270,24 +270,14 @@ fun executeTask(cleanCommand: String) {
                     }
                 }
                 Action.AI_PROMPT -> {
-                    val packageName = action.packageName
-                    val prompt = workingMemory.interpolate(action.prompt ?: "")
-                    val outputKey = action.outputKey
-                    
-                    if (packageName != null) {
-                        val meta = AIApps.KNOWN_AI_APPS[packageName]
-                        if (meta != null) {
-                            aiAppInteractor.openAIApp(meta)
-                            kotlinx.coroutines.delay(2000)
-                            aiAppInteractor.typePrompt(prompt)
-                            kotlinx.coroutines.delay(1000)
-                            val response = aiAppInteractor.waitForResponse()
-                            if (outputKey != null) {
-                                workingMemory.set(outputKey, response)
-                            }
-                        }
-                    }
+                    // Defense in depth: validator currently rejects this action.
+                    // Keep execution fail-closed if the accepted action list changes later.
+                    _state.value = AgentState.Error(
+                        "AI app prompt entry is disabled until explicit per-action confirmation is implemented"
+                    )
+                    return false
                 }
+
                 Action.EXTRACT_TEXT -> {
                     if (!allowScreenRead) {
                         _state.value = AgentState.Error("Screen reading requires an explicit user request")
