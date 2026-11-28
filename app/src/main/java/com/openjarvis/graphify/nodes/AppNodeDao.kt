@@ -17,6 +17,9 @@ interface AppNodeDao {
     @Query("SELECT * FROM app_nodes WHERE packageName = :packageName AND profileId = :profileId LIMIT 1")
     suspend fun getByPackage(packageName: String, profileId: String): AppNode?
     
+    @Query("SELECT * FROM app_nodes WHERE id = :id AND profileId = :profileId")
+    suspend fun getById(id: Long, profileId: String): AppNode?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(appNode: AppNode): Long
     

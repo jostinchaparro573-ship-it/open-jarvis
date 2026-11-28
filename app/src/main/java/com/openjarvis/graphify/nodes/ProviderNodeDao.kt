@@ -14,6 +14,9 @@ interface ProviderNodeDao {
     @Query("SELECT * FROM provider_nodes WHERE providerName = :name AND profileId = :profileId LIMIT 1")
     suspend fun getByName(name: String, profileId: String): ProviderNode?
     
+    @Query("SELECT * FROM provider_nodes WHERE id = :id AND profileId = :profileId")
+    suspend fun getById(id: Long, profileId: String): ProviderNode?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(providerNode: ProviderNode): Long
     

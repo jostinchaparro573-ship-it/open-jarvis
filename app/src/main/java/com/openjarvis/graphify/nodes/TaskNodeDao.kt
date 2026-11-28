@@ -14,6 +14,9 @@ interface TaskNodeDao {
     @Query("SELECT * FROM task_nodes WHERE profileId = :profileId AND command LIKE '%' || :command || '%' ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getTasksByCommand(command: String, profileId: String, limit: Int = 10): List<TaskNode>
     
+    @Query("SELECT * FROM task_nodes WHERE id = :id AND profileId = :profileId")
+    suspend fun getById(id: Long, profileId: String): TaskNode?
+
     @Insert
     suspend fun insert(taskNode: TaskNode): Long
     

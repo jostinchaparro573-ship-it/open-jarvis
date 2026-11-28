@@ -224,7 +224,18 @@ class GraphifyRepository(context: Context, private val profileId: String = "lega
     }
 
     suspend fun insertEdge(edge: EdgeEntity): Long = withContext(Dispatchers.IO) {
+        require(ownsNode(edge.fromId, edge.fromType)) { "Graph edge source is not owned by this profile" }
+        require(ownsNode(edge.toId, edge.toType)) { "Graph edge target is not owned by this profile" }
         edgeDao.insert(edge.copy(profileId = profileId))
+    }
+
+    private suspend fun ownsNode(id: Long, type: String): Boolean = when (type.lowercase()) {
+        "task" -> taskNodeDao.getById(id, profileId) != null
+        "app" -> appNodeDao.getById(id, profileId) != null
+        "contact" -> contactNodeDao.getById(id, profileId) != null
+        "pattern" -> patternNodeDao.getById(id, profileId) != null
+        "provider" -> providerNodeDao.getById(id, profileId) != null
+        else -> false
     }
 
     data class TaskStats(
